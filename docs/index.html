@@ -1,0 +1,299 @@
+<!doctype html> <meta charset="utf-8" /><meta
+  name="viewport"
+  content="width=device-width, initial-scale=1"
+/>
+<title>Feed Ranker | Ranking lab</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    background: #f5f6f8;
+    color: #16233a;
+    font: 15px system-ui;
+  }
+  header {
+    background: #14243d;
+    color: white;
+  }
+  main,
+  nav {
+    max-width: 1160px;
+    padding: 0 4%;
+    margin: auto;
+  }
+  nav,
+  section,
+  label,
+  footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  nav {
+    height: 72px;
+    font-size: 20px;
+    font-weight: 700;
+  }
+  small,
+  footer {
+    font-size: 13px;
+    font-weight: 400;
+    color: #54657b;
+  }
+  nav small {
+    color: #acded7;
+  }
+  h1 {
+    font-size: clamp(32px, 5vw, 48px);
+    letter-spacing: -2px;
+    margin: 40px 0 5px;
+  }
+  p {
+    color: #54657b;
+    margin: 0 0 30px;
+    line-height: 1.6;
+  }
+  article {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 22px;
+  }
+  aside,
+  div {
+    background: white;
+    border: 1px solid #dce2ea;
+    border-radius: 15px;
+    padding: 24px;
+  }
+  h2 {
+    font-size: 19px;
+    margin: 0;
+  }
+  button {
+    background: white;
+    border: 1px solid #ccd6e2;
+    border-radius: 7px;
+    padding: 7px 11px;
+    color: #254c78;
+    cursor: pointer;
+  }
+  button:hover {
+    background: #edf4ff;
+  }
+  label {
+    margin-top: 22px;
+    font-weight: 500;
+  }
+  input {
+    width: 100%;
+    margin: 12px 0 0;
+    accent-color: #2859ce;
+  }
+  output,
+  b {
+    font: 600 14px monospace;
+  }
+  aside p {
+    font-size: 13px;
+    margin: 25px 0 0;
+  }
+  summary {
+    display: grid;
+    grid-template-columns: 36px 104px 1fr 64px;
+    align-items: center;
+    cursor: pointer;
+    gap: 8px;
+    padding: 15px 0;
+    border-top: 1px solid #edf0f5;
+  }
+  summary:hover {
+    background: #f7faff;
+  }
+  i {
+    display: flex;
+    height: 13px;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  b {
+    text-align: right;
+  }
+  footer {
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 22px 0;
+  }
+  span {
+    display: inline-block;
+  }
+  details footer {
+    margin: 0 0 14px;
+  }
+  em {
+    font-style: normal;
+    color: #697b92;
+    font-size: 13px;
+  }
+  @media (max-width: 760px) {
+    article {
+      grid-template-columns: 1fr;
+    }
+    div,
+    aside {
+      padding: 16px;
+    }
+    summary {
+      grid-template-columns: 24px 86px 1fr 55px;
+    }
+    nav small {
+      font-size: 11px;
+    }
+  }
+</style>
+<header>
+  <nav>
+    <strong><span style="color: #64dac5">▰</span> Feed Ranker</strong
+    ><small
+      ><a
+        style="color: inherit"
+        href="https://github.com/YeshwanthRajSelvaraj/feed-ranker"
+        >View on GitHub &#8599;</a
+      ></small
+    >
+  </nav>
+</header>
+<main>
+  <h1>Ranking lab</h1>
+  <p id="status">Loading simulation…</p>
+  <article>
+    <aside>
+      <section>
+        <h2>Weights</h2>
+        <button id="reset">Reset</button>
+      </section>
+      <form></form>
+      <p>
+        Passive engagement uses a click proxy and dwell time. Active engagement
+        reflects comments and reshares. The penalty subtracts from the score.
+      </p>
+    </aside>
+    <div>
+      <section>
+        <h2>Top 10 posts</h2>
+        <small>Utility score ↓</small>
+      </section>
+      <footer id="legend"></footer>
+      <section style="display: block" id="rows"></section>
+      <small
+        >Select a post to inspect its weighted contributions. Bars show positive
+        contributions before penalties.</small
+      >
+    </div>
+  </article>
+  <footer>
+    Local simulation · Seed 42 · Browser reranking of a Rust snapshot
+  </footer>
+</main>
+<script>
+  const names = ["Passive", "Active", "Freshness", "Network", "Penalty"],
+    colors = ["#315fd3", "#13a58d", "#efac42", "#9671d7", "#db5862"],
+    keys = [
+      "passive",
+      "active",
+      "freshness",
+      "network_prior",
+      "ecosystem_penalty",
+    ],
+    defaults = [1, 0.6, 0.4, 0.3, 0.2],
+    form = document.querySelector("form");
+  const tag = (i) =>
+    '<span><span style="color:' +
+    colors[i] +
+    '">●</span> ' +
+    names[i] +
+    "</span>";
+  legend.innerHTML = names.map((_, i) => tag(i)).join("");
+  form.innerHTML = defaults
+    .map(
+      (v, i) =>
+        "<label for=w" +
+        i +
+        ">" +
+        tag(i) +
+        "<output></output></label><input id=w" +
+        i +
+        " type=range min=0 max=2 step=.05 value=" +
+        v +
+        ">",
+    )
+    .join("");
+  fetch("feed.json")
+    .then((r) => r.json())
+    .then((data) => {
+      const inputs = [...form.querySelectorAll("input")];
+      function draw() {
+        const weights = inputs.map((e, i) => {
+          e.previousElementSibling.lastElementChild.value = (+e.value).toFixed(
+            2,
+          );
+          return +e.value * (i === 4 ? -1 : 1);
+        });
+        const ranked = data
+          .map((p) => {
+            const parts = keys.map((k, i) => weights[i] * p.breakdown[k]);
+            return { ...p, parts, total: parts.reduce((a, b) => a + b, 0) };
+          })
+          .sort((a, b) => b.total - a.total)
+          .slice(0, 10);
+        const max = Math.max(0.001, ...ranked.map((p) => p.total - p.parts[4]));
+        document.querySelector("#status").textContent =
+          "Adjust the weights to rerank " +
+          data.length.toLocaleString("en-US") +
+          " candidates from 2,000 simulated posts. Select a row to see why it ranked there.";
+        rows.innerHTML = ranked
+          .map(
+            (p, j) =>
+              "<details><summary><em>" +
+              String(j + 1).padStart(2, "0") +
+              "</em>Post #" +
+              p.post_id +
+              "<i>" +
+              p.parts
+                .slice(0, 4)
+                .map(
+                  (v, i) =>
+                    '<span style="background:' +
+                    colors[i] +
+                    ";width:" +
+                    (100 * v) / max +
+                    '%"></span>',
+                )
+                .join("") +
+              "</i><b>" +
+              p.total.toFixed(4) +
+              "</b></summary><footer>Author #" +
+              p.author_id +
+              p.parts
+                .map(
+                  (v, i) => "<span>" + tag(i) + " " + v.toFixed(4) + "</span>",
+                )
+                .join("") +
+              "</footer></details>",
+          )
+          .join("");
+      }
+      form.oninput = draw;
+      document.querySelector("#reset").onclick = () => {
+        form.reset();
+        draw();
+      };
+      draw();
+    })
+    .catch(
+      () =>
+        (document.querySelector("#status").textContent =
+          "Run preview.ps1 to regenerate the feed."),
+    );
+</script>

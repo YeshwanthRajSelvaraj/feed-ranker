@@ -1,0 +1,5 @@
+/target/
+/web/
+.env
+.vscode/
+__pycache__/
