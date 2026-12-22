@@ -6,6 +6,18 @@ A two-pass recommendation engine in Rust that explains why one post outranks ano
 
 **Try a ranking experiment.** Raise **Active** from 0.60 to 2.00. Post #443 overtakes #27 for second place. Its stronger comment and reshare signal outweighs its original 0.0363-point deficit. Expand both rows to compare contributions, then press **Reset**.
 
+## Preview from a fresh clone
+
+Use Git and Python 3.8+ for this local preview. Substitute `python3` or `py` if needed.
+
+```sh
+git clone https://github.com/YeshwanthRajSelvaraj/feed-ranker.git
+cd feed-ranker
+python -m http.server 8788 --bind 127.0.0.1 --directory docs
+```
+
+Open [localhost:8788](http://127.0.0.1:8788/). Adjust the Active slider and watch posts #443 and #27 exchange positions. The browser recomputes scores from the checked-in `feed.json` snapshot. Rust is only needed to rebuild the snapshot or run the CLI. Stop the preview with Ctrl+C.
+
 ## Architecture
 
 The default simulation has 200 authors and 2,000 posts. With seed 42, retrieval sends 1,132 unique candidates to the scorer.
@@ -67,21 +79,27 @@ End-to-end release CLI runtime on an Intel Core i5-1135G7 running Windows x86-64
 
 [The benchmark](benchmark.py) starts a fresh process per sample and includes startup, simulation, retrieval, scoring, sorting, summary metrics and output capture. Each row uses three warmups and 30 measured runs. The nearest-rank p95 is the second slowest sample, so background activity can move it considerably. These numbers describe local batch execution. They do not measure server latency or throughput.
 
-## Run locally
+## Run the Rust CLI
 
-Install stable Rust with Cargo. Python 3.8+ is only needed for benchmarking and serving the static demo.
+From the cloned repository, use stable Rust with Cargo. The benchmark also requires Python 3.8+.
 
 ```sh
-git clone https://github.com/YeshwanthRajSelvaraj/feed-ranker.git
-cd feed-ranker
 cargo test --locked
 cargo run --release --locked -- --seed 42 --posts 2000 --top-k 10 --explain
 python benchmark.py
 ```
 
+If the Windows GNU toolchain reports missing startup objects such as `crt2.o`, use the Rust toolchain's bundled linker libraries for this PowerShell session. This assumes the `stable-gnu` toolchain is installed via rustup.
+
+```powershell
+$env:Path = "$HOME\.rustup\toolchains\stable-x86_64-pc-windows-gnu\lib\rustlib\x86_64-pc-windows-gnu\bin\self-contained;$env:Path"
+$env:RUSTFLAGS = "-C link-self-contained=yes"
+cargo +stable-gnu test --locked
+```
+
 Tests cover overlapping retrieval channels, an empty corpus, unique results, sort order and reconstruction of scores from their components.
 
-To serve the checked-in demo, run `python -m http.server 8788 --bind 127.0.0.1 --directory docs` and open [localhost](http://127.0.0.1:8788/). To refresh the snapshot on a POSIX shell, run the following command from the repository root.
+To refresh the snapshot on a POSIX shell, run the following command from the repository root.
 
 ```sh
 cargo run --release --locked -- --seed 42 --posts 2000 --top-k 2000 --json > docs/feed.json
