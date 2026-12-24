@@ -114,3 +114,7 @@ All interactions are [synthetic](src/simulation.rs). The weights are hand-set an
 ## License
 
 [MIT](LICENSE)
+
+---
+
+If you find this project useful, please consider giving it a ⭐ star!
